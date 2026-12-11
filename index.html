@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Cart Portion Calculator</title>
+<meta name="claude:search" content="Airline galley cart meal loading calculator. Enter total meals and the mix (chicken, fish, vegetarian); it gives the count for each row of 14 trays, per cart, with two main carts and extras overflowing to an extra cart. Colour-coded tray map, similar to a catering load planner.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{
+  box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
+  --bg:#f6f5f1;--card:#fff;--text:#1d1d1b;--muted:#6b6b66;--line:#e2e0d8;--accent:#1f5fbf;
+  --c0:#e8833a;--c1:#2f7fd1;--c2:#3f9b5a;--warn:#8a5a00;--warnbg:#fff3d6;
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#161614;--card:#222220;--text:#f0efe9;--muted:#a3a29b;--line:#38372f;--accent:#6aa3f0;
+  --c0:#f09a55;--c1:#5aa0ee;--c2:#5cbb7a;--warn:#f2d28a;--warnbg:#3a2f12;color-scheme:dark;}}
+:root[data-theme="dark"]{
+  --bg:#161614;--card:#222220;--text:#f0efe9;--muted:#a3a29b;--line:#38372f;--accent:#6aa3f0;
+  --c0:#f09a55;--c1:#5aa0ee;--c2:#5cbb7a;--warn:#f2d28a;--warnbg:#3a2f12;color-scheme:dark;}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+main{max-width:900px;margin:0 auto;padding:16px}
+h1{font-size:1.3rem;margin:4px 0 14px}
+h2{font-size:1rem;margin:0 0 10px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:14px}
+.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px}
+label{display:block;font-size:.78rem;color:var(--muted);margin-bottom:3px}
+input[type=number],input[type=text],input:not([type]){width:100%;font:inherit;padding:9px 10px;border:1px solid var(--line);border-radius:9px;background:var(--bg);color:var(--text)}
+input.big{font-size:1.5rem;font-weight:600;text-align:center}
+.mix{display:grid;grid-template-columns:1fr 90px;gap:8px;align-items:end;margin-bottom:8px}
+.dot{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.warn{background:var(--warnbg);color:var(--warn);padding:9px 11px;border-radius:9px;font-size:.9rem;margin-bottom:14px}
+.ok{color:var(--muted);font-size:.85rem;margin-top:6px}
+.chk{display:flex;gap:8px;align-items:center;font-size:.9rem;color:var(--text);margin-top:10px}
+.chk input{width:auto}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:.95rem}
+th,td{padding:7px 8px;text-align:center;border-bottom:1px solid var(--line)}
+th:first-child,td:first-child{text-align:left}
+tfoot td{font-weight:700}
+.rowhead{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:baseline;margin:10px 0 5px;font-size:.92rem}
+.rowhead b{min-width:56px}
+.rowhead .m{white-space:nowrap}
+.grid{display:grid;gap:3px;min-width:560px}
+.tray{height:30px;border-radius:6px;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:600;font-size:.7rem;text-shadow:0 1px 1px rgba(0,0,0,.35)}
+.tray.empty{background:transparent;border:1px dashed var(--line);color:var(--muted);text-shadow:none}
+.cartname{display:flex;justify-content:space-between;align-items:baseline;margin:0 0 4px}
+.cartname span{font-size:.85rem;color:var(--muted)}
+.tag{font-size:.7rem;background:var(--line);color:var(--muted);padding:2px 7px;border-radius:99px;margin-left:6px;vertical-align:2px}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:9px;overflow:hidden;margin-bottom:10px}
+.seg button{font:inherit;font-size:.85rem;padding:6px 14px;border:0;background:var(--bg);color:var(--muted);cursor:pointer}
+.seg button.on{background:var(--accent);color:var(--bg);font-weight:600}
+input[readonly]{opacity:.75}
+</style>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#1f5fbf">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Cart Calc">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+</head>
+<body>
+<main>
+<h1>✈️ Cart Portion Calculator</h1>
+
+<div class="card">
+  <label for="total">Total meal quantity</label>
+  <input id="total" class="big" type="number" inputmode="numeric" min="0" value="150">
+  <div class="row" style="margin-top:12px">
+    <div><label for="main">Main carts</label><input id="main" type="number" inputmode="numeric" min="1" value="2"></div>
+    <div><label for="cols">Trays per row</label><input id="cols" type="number" inputmode="numeric" min="1" value="14"></div>
+    <div><label for="rows">Rows per cart</label><input id="rows" type="number" inputmode="numeric" min="1" value="3"></div>
+  </div>
+  <div class="ok" id="capinfo"></div>
+</div>
+
+<div class="card">
+  <h2>Meal mix</h2>
+  <div class="seg"><button type="button" id="mPct" class="on">Percentage</button><button type="button" id="mQty">Quantity</button></div>
+  <div id="mix"></div>
+  <div class="ok" id="pctinfo"></div>
+  <label class="chk"><input type="checkbox" id="fixed"> Use the same mix on every full row (overall % may drift slightly)</label>
+</div>
+
+<div id="out"></div>
+</main>
+
+<script>
+(function(){
+  var COLORS=['var(--c0)','var(--c1)','var(--c2)'];
+  var meals=[{n:'Chicken',p:60,q:90},{n:'Fish',p:30,q:45},{n:'Vege',p:10,q:15}];
+  var mode='pct';
+  var KEY='cartCalc.v2';
+  var $=function(id){return document.getElementById(id)};
+  try{var s=JSON.parse(localStorage.getItem(KEY)||'null');
+    if(s){['total','main','cols','rows'].forEach(function(k){if(s[k]!=null)$(k).value=s[k]});
+      if(s.meals&&s.meals.length===3)meals=s.meals;if(s.mode==='qty')mode='qty';meals.forEach(function(m){if(m.q==null)m.q=0});
+      $('fixed').checked=!!s.fixed;}}catch(e){}
+  var num=function(id,min){var v=parseInt($(id).value,10);return isNaN(v)||v<min?min:v};
+
+  // largest remainder split; ties go to the smaller category; optional caps
+  function split(total,weights,caps){
+    var n=weights.length,sum=weights.reduce(function(a,b){return a+b},0);
+    var res=new Array(n).fill(0);
+    if(total<=0||sum<=0)return res;
+    var rem=[];
+    for(var i=0;i<n;i++){var ex=total*weights[i]/sum;res[i]=Math.floor(ex+1e-9);
+      if(caps&&res[i]>caps[i])res[i]=caps[i];rem.push({i:i,r:ex-Math.floor(ex+1e-9),w:weights[i]});}
+    var left=total-res.reduce(function(a,b){return a+b},0);
+    rem.sort(function(a,b){if(Math.abs(a.r-b.r)<1e-9)return a.w-b.w;return b.r-a.r});
+    var guard=0;
+    while(left>0&&guard++<1000){
+      var moved=false;
+      for(var k=0;k<rem.length&&left>0;k++){var j=rem[k].i;
+        if(!caps||res[j]<caps[j]){res[j]++;left--;moved=true;}}
+      if(!moved)break;
+    }
+    return res;
+  }
+  var esc=function(s){return String(s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})};
+
+  function buildMix(){
+    var h='';
+    meals.forEach(function(m,i){
+      h+='<div class="mix"><div><label><span class="dot" style="background:'+COLORS[i]+'"></span>Name</label>'+
+         '<input type="text" data-n="'+i+'" value="'+esc(m.n)+'"></div>'+
+         '<div><label>'+(mode==='qty'?'Qty':'%')+'</label><input '+(mode==='qty'?'data-q="'+i+'" step="1"':'data-p="'+i+'"')+' type="number" inputmode="'+(mode==='qty'?'numeric':'decimal')+'" min="0" value="'+(mode==='qty'?m.q:m.p)+'"></div></div>';
+    });
+    $('mix').innerHTML=h;
+  }
+  function bindMix(){
+    $('mix').addEventListener('input',function(e){
+      var t=e.target;
+      if(t.dataset.n!=null)meals[t.dataset.n].n=t.value||('Meal '+(+t.dataset.n+1));
+      if(t.dataset.p!=null)meals[t.dataset.p].p=Math.max(0,parseFloat(t.value)||0);
+      if(t.dataset.q!=null)meals[t.dataset.q].q=Math.max(0,parseInt(t.value,10)||0);
+      render();
+    });
+  }
+
+  function render(){
+    var qty=(mode==='qty'),total=qty?meals.reduce(function(a,m){return a+m.q},0):num('total',0),main=num('main',1),cols=num('cols',1),rows=num('rows',1),fixed=$('fixed').checked;
+    if(qty)$('total').value=total;
+    $('total').readOnly=qty;
+    $('mPct').className=qty?'':'on';$('mQty').className=qty?'on':'';
+    var traysPer=cols*rows;
+    try{localStorage.setItem(KEY,JSON.stringify({total:total,main:main,cols:cols,rows:rows,fixed:fixed,meals:meals,mode:mode}))}catch(e){}
+
+    var weights=meals.map(function(m){return qty?m.q:m.p});
+    var pct=weights.reduce(function(a,b){return a+b},0);
+    var pe=$('pctinfo');
+    if(qty){pe.className='ok';pe.textContent='Mix works out to '+meals.map(function(m){return esc(m.n)+' '+(total?Math.round(m.q/total*1000)/10:0)+'%'}).join(' · ');}
+    else if(Math.abs(pct-100)>0.001){pe.className='ok';pe.textContent='Percentages add up to '+(Math.round(pct*100)/100)+'%, not 100%. Numbers are scaled to fit.';}
+    else{pe.className='ok';pe.textContent='Total 100% ✓';}
+
+    // row sizes
+    var sizes=[],left=total;
+    while(left>0){var z=Math.min(cols,left);sizes.push(z);left-=z;}
+    var rowAlloc=[];
+    if(fixed){
+      var tpl=split(cols,weights);
+      sizes.forEach(function(z){rowAlloc.push(z===cols?tpl.slice():split(z,weights))});
+    }else{
+      var remain=split(total,weights);
+      sizes.forEach(function(z,idx){
+        var a=(idx===sizes.length-1)?remain.slice():split(z,remain.slice(),remain);
+        rowAlloc.push(a);remain=remain.map(function(v,i){return v-a[i]});
+      });
+    }
+
+    // group into carts
+    var nCarts=Math.max(Math.ceil(sizes.length/rows),total>0?1:0);
+    var mainCap=main*traysPer;
+    var extra=Math.max(0,total-mainCap);
+    var extraCarts=Math.ceil(extra/traysPer);
+    $('capinfo').textContent=traysPer+' trays per cart ('+cols+' × '+rows+', 1 meal per tray) · '+main+' main carts hold '+mainCap+' meals';
+
+    var html='';
+    if(extra>0)html+='<div class="warn">'+Math.min(total,mainCap)+' meals fit in the '+main+' main carts. The extra <b>'+extra+'</b> meals need '+extraCarts+' extra cart'+(extraCarts>1?'s':'')+' ('+traysPer+' trays each).</div>';
+
+    // cart totals
+    var cartAlloc=[],cartSize=[];
+    for(var c=0;c<nCarts;c++){
+      var a=[0,0,0],sz=0;
+      for(var r=c*rows;r<Math.min((c+1)*rows,sizes.length);r++){
+        for(var i=0;i<3;i++)a[i]+=rowAlloc[r][i];sz+=sizes[r];}
+      cartAlloc.push(a);cartSize.push(sz);
+    }
+    var grand=[0,0,0];cartAlloc.forEach(function(a){for(var i=0;i<3;i++)grand[i]+=a[i]});
+
+    // summary table
+    html+='<div class="card"><h2>Total to load</h2><div class="scroll"><table><thead><tr><th></th>';
+    meals.forEach(function(m,i){html+='<th><span class="dot" style="background:'+COLORS[i]+'"></span>'+esc(m.n)+'</th>'});
+    html+='<th>Total</th></tr></thead><tbody>';
+    for(c=0;c<nCarts;c++){
+      html+='<tr><td>Cart '+(c+1)+(c>=main?'<span class="tag">extra</span>':'')+'</td>';
+      for(i=0;i<3;i++)html+='<td>'+cartAlloc[c][i]+'</td>';
+      html+='<td>'+cartSize[c]+'</td></tr>';
+    }
+    html+='</tbody><tfoot><tr><td>All carts</td>';
+    for(i=0;i<3;i++)html+='<td>'+grand[i]+' <span style="font-weight:400;color:var(--muted)">('+(total?Math.round(grand[i]/total*1000)/10:0)+'%)</span></td>';
+    html+='<td>'+total+'</td></tr></tfoot></table></div></div>';
+
+    // carts with rows
+    for(c=0;c<nCarts;c++){
+      html+='<div class="card"><div class="cartname"><h2 style="margin:0">Cart '+(c+1)+(c>=main?'<span class="tag">extra</span>':'')+'</h2><span>'+cartSize[c]+' meals</span></div>';
+      for(var rr=c*rows;rr<Math.min((c+1)*rows,sizes.length);rr++){
+        var a2=rowAlloc[rr];
+        html+='<div class="rowhead"><b>Row '+(rr-c*rows+1)+'</b>';
+        for(i=0;i<3;i++)if(a2[i]>0||sizes[rr]===cols)html+='<span class="m"><span class="dot" style="background:'+COLORS[i]+'"></span><b>'+a2[i]+'</b> '+esc(meals[i].n)+'</span>';
+        html+='</div><div class="scroll"><div class="grid" style="grid-template-columns:repeat('+cols+',minmax(34px,1fr))">';
+        var k=0;
+        for(var t=0;t<cols;t++){
+          if(t>=sizes[rr]){html+='<div class="tray empty">·</div>';continue;}
+          while(k<3&&a2[k]===0)k++;
+          // find meal for tray t
+          var idx=0,acc=0;for(idx=0;idx<3;idx++){acc+=a2[idx];if(t<acc)break;}
+          html+='<div class="tray" style="background:'+COLORS[idx]+'">'+esc(meals[idx].n.charAt(0).toUpperCase())+'</div>';
+        }
+        html+='</div></div>';
+      }
+      html+='</div>';
+    }
+    $('out').innerHTML=html;
+  }
+
+  ['total','main','cols','rows'].forEach(function(id){$(id).addEventListener('input',render)});
+  $('fixed').addEventListener('change',render);
+  function setMode(m){mode=m;buildMix();render();}
+  $('mPct').addEventListener('click',function(){setMode('pct')});
+  $('mQty').addEventListener('click',function(){setMode('qty')});
+  bindMix();buildMix();render();
+})();
+</script>
+<script>if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){})})}</script>
+</body>
+</html>
